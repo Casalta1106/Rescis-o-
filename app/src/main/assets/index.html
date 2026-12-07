@@ -119,17 +119,17 @@ ul.pz{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font
   <div class="view" id="v-det">
     <section class="panel">
       <p class="sub" style="margin:0">Total estimado a receber na saída</p>
-      <div class="big">R$ 17.018,12</div>
-      <p class="note">Rescisão líquida R$ 9.560,15 + multa do FGTS R$ 7.457,97</p>
+      <div class="big">R$ 16.364,17</div>
+      <p class="note">Rescisão líquida R$ 8.928,07 + multa do FGTS R$ 7.436,11</p>
     </section>
 
     <section class="panel">
       <h2>Premissas</h2>
-      <p class="sub">Dispensa sem justa causa em 08/12/2026.</p>
+      <p class="sub">Dispensa sem justa causa em 03/12/2026.</p>
       <table class="t">
         <tr><td>Salário bruto</td><td>R$ 4.100,00</td></tr>
         <tr><td>Admissão</td><td>22/07/2021</td></tr>
-        <tr><td>Aviso prévio indenizado</td><td>45 dias (até 22/01/2027)</td></tr>
+        <tr><td>Aviso prévio indenizado</td><td>45 dias (até 17/01/2027)</td></tr>
         <tr><td>Férias gozadas</td><td>03/11 a 02/12/2026</td></tr>
       </table>
     </section>
@@ -138,15 +138,15 @@ ul.pz{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font
       <h2>Verbas rescisórias</h2>
       <p class="sub">Valores brutos, antes dos descontos.</p>
       <table class="t">
-        <tr><td>Saldo de salário (6 dias)</td><td>R$ 820,00</td></tr>
+        <tr><td>Saldo de salário (1 dia, 03/12)</td><td>R$ 136,67</td></tr>
         <tr><td>Aviso prévio indenizado (45 dias)</td><td>R$ 6.150,00</td></tr>
         <tr><td>13º proporcional (13/12 avos)</td><td>R$ 4.441,67</td></tr>
         <tr><td>(−) 13º pago fora da rescisão (1ª e 2ª parcelas)</td><td class="neg">− R$ 4.100,00</td></tr>
         <tr><td>Férias proporcionais + 1/3 (6/12 avos)</td><td>R$ 2.733,33</td></tr>
-        <tr class="tot"><td>Total bruto da rescisão</td><td>R$ 10.045,00</td></tr>
-        <tr><td>(−) INSS estimado</td><td class="neg">− R$ 484,85</td></tr>
+        <tr class="tot"><td>Total bruto da rescisão</td><td>R$ 9.361,67</td></tr>
+        <tr><td>(−) INSS estimado</td><td class="neg">− R$ 433,60</td></tr>
         <tr><td>(−) IR estimado</td><td>R$ 0,00</td></tr>
-        <tr class="tot"><td>Líquido da rescisão</td><td>R$ 9.560,15</td></tr>
+        <tr class="tot"><td>Líquido da rescisão</td><td>R$ 8.928,07</td></tr>
       </table>
     </section>
 
@@ -156,12 +156,12 @@ ul.pz{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font
       <table class="t">
         <tr><td>Valor rescisório no app (11/11/2026)</td><td>R$ 17.237,80</td></tr>
         <tr class="sub"><td>Depósito de novembro</td><td>R$ 459,20</td></tr>
-        <tr class="sub"><td>Depósito de dezembro (saldo + aviso)</td><td>R$ 557,60</td></tr>
+        <tr class="sub"><td>Depósito de dezembro (saldo + aviso)</td><td>R$ 502,93</td></tr>
         <tr class="sub"><td>FGTS das parcelas do 13º</td><td>R$ 355,33</td></tr>
         <tr class="sub"><td>Correção estimada</td><td>R$ 35,00</td></tr>
-        <tr><td>Depósitos futuros estimados</td><td>R$ 1.407,13</td></tr>
-        <tr><td>Base de cálculo</td><td>R$ 18.644,93</td></tr>
-        <tr class="tot"><td>Multa de 40%</td><td>R$ 7.457,97</td></tr>
+        <tr><td>Depósitos futuros estimados</td><td>R$ 1.352,47</td></tr>
+        <tr><td>Base de cálculo</td><td>R$ 18.590,27</td></tr>
+        <tr class="tot"><td>Multa de 40%</td><td>R$ 7.436,11</td></tr>
       </table>
     </section>
 
@@ -178,9 +178,9 @@ ul.pz{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font
     <section class="panel">
       <h2>Prazos</h2>
       <ul class="pz">
-        <li>A empresa tem até 10 dias após a saída para pagar a rescisão e depositar a multa.</li>
+        <li>A empresa tem até 10 dias após a saída (13/12/2026) para pagar a rescisão e depositar a multa.</li>
         <li>Depois, a Caixa libera o saque da multa pelo app FGTS em até 5 dias úteis.</li>
-        <li>Seguro-desemprego: o pedido vale de 7 a 120 dias depois da dispensa. Receber renda de PJ pode impedir o benefício.</li>
+        <li>Seguro-desemprego: pode pedir de 10/12/2026 a 02/04/2027 (7 a 120 dias depois da dispensa). Receber renda de PJ pode impedir o benefício.</li>
       </ul>
     </section>
 
@@ -293,8 +293,8 @@ async function init(){
     try{ const raw = localStorage.getItem(KEY); if(raw) state = normalize(JSON.parse(raw)); }catch(e){}
     if(!state.recebimentos.length && !state.destinos.length){
       state.recebimentos = [
-        {id:'rescisao', nome:'Rescisão líquida (estimada)', valor:9560.15, status:'previsto', obs:''},
-        {id:'multafgts', nome:'Multa do FGTS, 40% (estimada)', valor:7457.97, status:'previsto', obs:''}
+        {id:'rescisao', nome:'Rescisão líquida (estimada)', valor:8928.07, status:'previsto', obs:''},
+        {id:'multafgts', nome:'Multa do FGTS, 40% (estimada)', valor:7436.11, status:'previsto', obs:''}
       ];
     }
     ready = true; renderAll(); setStatus('Salvo neste aparelho');
