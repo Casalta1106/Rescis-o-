@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rescisão</title>
+<style>
+/* Layout: uma coluna só. Primeiro o resumo (entra, destinado, falta), depois o que entra, para onde vai e a ordem para quitar dívidas. */
+:root{
+  color-scheme: light;
+  --bg:#f3f5f8; --surface:#ffffff; --ink:#14202e; --muted:#5a6676; --line:#dfe4ea; --soft:#eaf0f6; --focus:#1b64be; --warn-bg:#fdf1e4; --warn-line:#e7b57a;
+  --c-reserva:#257de0; --c-divida:#f47230; --c-invest:#00b894; --c-gasto:#f2a600; --c-outro:#ee7fac;
+  --font-display:'Bricolage Grotesque','Source Sans 3',system-ui,sans-serif;
+  --font-body:'Source Sans 3',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#0f151c; --surface:#171f29; --ink:#eef2f6; --muted:#9aa7b6; --line:#2a3542; --soft:#1f2935; --focus:#6aabf1; --warn-bg:#2b2117; --warn-line:#8a6a3c;
+    --c-reserva:#338ced; --c-divida:#e76624; --c-invest:#00a888; --c-gasto:#d28e05; --c-outro:#e24d8b;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0f151c; --surface:#171f29; --ink:#eef2f6; --muted:#9aa7b6; --line:#2a3542; --soft:#1f2935; --focus:#6aabf1; --warn-bg:#2b2117; --warn-line:#8a6a3c;
+  --c-reserva:#338ced; --c-divida:#e76624; --c-invest:#00a888; --c-gasto:#d28e05; --c-outro:#e24d8b;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.5}
+h1,h2{font-family:var(--font-display);margin:0;text-wrap:balance;letter-spacing:-0.01em}
+p{margin:0}
+.wrap{max-width:860px;margin:0 auto;padding:24px 16px 64px;display:flex;flex-direction:column;gap:16px}
+.head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;justify-content:space-between}
+.head h1{font-size:clamp(26px,5vw,34px);line-height:1.15;font-weight:700}
+.head p{color:var(--muted);max-width:56ch;margin-top:4px}
+#status{font-size:13px;color:var(--muted);white-space:nowrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.panel h2{font-size:18px;margin-bottom:4px}
+.sub{font-size:14px;color:var(--muted);margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile .k{font-size:13px;color:var(--muted);font-weight:600}
+.tile .v{font-family:var(--font-display);font-size:25px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.tile .s{font-size:13px;color:var(--muted)}
+.alert{border:1px solid var(--warn-line);background:var(--warn-bg);border-radius:10px;padding:10px 12px;font-size:14px}
+.alert[hidden]{display:none}
+.row{display:grid;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.rowrec{grid-template-columns:minmax(0,1fr) 140px 130px auto}
+.rowdest{grid-template-columns:12px minmax(0,1.4fr) 150px 130px 100px auto auto}
+@media (max-width:720px){
+  .rowrec{grid-template-columns:1fr 1fr}
+  .rowrec .nome{grid-column:1/-1}
+  .rowdest{grid-template-columns:12px 1fr 1fr}
+  .rowdest .nome{grid-column:2/-1}
+}
+input[type=text],input[type=number],select{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;padding:7px 9px;font-variant-numeric:tabular-nums}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+input[disabled],select[disabled]{opacity:.5}
+.chk{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
+.chk input{width:18px;height:18px;accent-color:var(--ink)}
+.dot{width:12px;height:12px;border-radius:3px}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;border-radius:8px;padding:7px 12px;cursor:pointer}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--ink);color:var(--surface);border-color:var(--ink);font-weight:600}
+.btn.x{padding:6px 9px;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bar{display:flex;gap:2px;height:30px;margin:8px 0 10px;background:var(--soft);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;min-width:2px;border-radius:4px}
+.bar i.rest{background:repeating-linear-gradient(135deg,var(--line) 0 4px,transparent 4px 8px)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend b{font-variant-numeric:tabular-nums}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.ord{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.ord li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:baseline;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.ord .n{font-family:var(--font-display);font-weight:700}
+.ord .t{font-variant-numeric:tabular-nums;text-align:right}
+.note{font-size:13px;color:var(--muted)}
+.empty{font-size:14px;color:var(--muted);padding:8px 0}
+textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-body);padding:10px}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .2s}}
+
+.tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px;position:sticky;top:8px;z-index:5}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;padding:9px 6px;border-radius:9px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.view[hidden]{display:none}
+.view{display:flex;flex-direction:column;gap:16px}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+table.t td{padding:7px 0;border-top:1px solid var(--line);vertical-align:top}
+table.t tr:first-child td{border-top:0}
+table.t td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:12px}
+table.t tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+table.t tr.sub td{color:var(--muted);font-size:13px}
+table.t .neg{color:var(--c-divida)}
+.big{font-family:var(--font-display);font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+ul.pz{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div>
+      <h1>Minha rescisão</h1>
+      <p>Detalhes da sua rescisão e o plano de para onde vai cada real. Tudo fica salvo no aparelho.</p>
+    </div>
+    <span id="status" role="status">Carregando…</span>
+  </header>
+
+  <div class="alert" id="loadwarn" hidden>Não consegui carregar seus dados salvos. <button type="button" class="btn" id="retry">Tentar de novo</button></div>
+
+
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" id="tab-det" aria-selected="true">Detalhes</button>
+    <button type="button" role="tab" id="tab-plano" aria-selected="false">Meu plano</button>
+  </nav>
+
+  <div class="view" id="v-det">
+    <section class="panel">
+      <p class="sub" style="margin:0">Total estimado a receber na saída</p>
+      <div class="big">R$ 17.018,12</div>
+      <p class="note">Rescisão líquida R$ 9.560,15 + multa do FGTS R$ 7.457,97</p>
+    </section>
+
+    <section class="panel">
+      <h2>Premissas</h2>
+      <p class="sub">Dispensa sem justa causa em 08/12/2026.</p>
+      <table class="t">
+        <tr><td>Salário bruto</td><td>R$ 4.100,00</td></tr>
+        <tr><td>Admissão</td><td>22/07/2021</td></tr>
+        <tr><td>Aviso prévio indenizado</td><td>45 dias (até 22/01/2027)</td></tr>
+        <tr><td>Férias gozadas</td><td>03/11 a 02/12/2026</td></tr>
+      </table>
+    </section>
+
+    <section class="panel">
+      <h2>Verbas rescisórias</h2>
+      <p class="sub">Valores brutos, antes dos descontos.</p>
+      <table class="t">
+        <tr><td>Saldo de salário (6 dias)</td><td>R$ 820,00</td></tr>
+        <tr><td>Aviso prévio indenizado (45 dias)</td><td>R$ 6.150,00</td></tr>
+        <tr><td>13º proporcional (13/12 avos)</td><td>R$ 4.441,67</td></tr>
+        <tr><td>(−) 13º pago fora da rescisão (1ª e 2ª parcelas)</td><td class="neg">− R$ 4.100,00</td></tr>
+        <tr><td>Férias proporcionais + 1/3 (6/12 avos)</td><td>R$ 2.733,33</td></tr>
+        <tr class="tot"><td>Total bruto da rescisão</td><td>R$ 10.045,00</td></tr>
+        <tr><td>(−) INSS estimado</td><td class="neg">− R$ 484,85</td></tr>
+        <tr><td>(−) IR estimado</td><td>R$ 0,00</td></tr>
+        <tr class="tot"><td>Líquido da rescisão</td><td>R$ 9.560,15</td></tr>
+      </table>
+    </section>
+
+    <section class="panel">
+      <h2>Multa do FGTS (40%)</h2>
+      <p class="sub">Paga pela empresa. Isenta de IR.</p>
+      <table class="t">
+        <tr><td>Valor rescisório no app (11/11/2026)</td><td>R$ 17.237,80</td></tr>
+        <tr class="sub"><td>Depósito de novembro</td><td>R$ 459,20</td></tr>
+        <tr class="sub"><td>Depósito de dezembro (saldo + aviso)</td><td>R$ 557,60</td></tr>
+        <tr class="sub"><td>FGTS das parcelas do 13º</td><td>R$ 355,33</td></tr>
+        <tr class="sub"><td>Correção estimada</td><td>R$ 35,00</td></tr>
+        <tr><td>Depósitos futuros estimados</td><td>R$ 1.407,13</td></tr>
+        <tr><td>Base de cálculo</td><td>R$ 18.644,93</td></tr>
+        <tr class="tot"><td>Multa de 40%</td><td>R$ 7.457,97</td></tr>
+      </table>
+    </section>
+
+    <section class="panel">
+      <h2>Fora da rescisão</h2>
+      <p class="sub">Já pagos ou pagos à parte. Valores brutos.</p>
+      <table class="t">
+        <tr><td>Férias de novembro (salário + 1/3)</td><td>R$ 5.466,67</td></tr>
+        <tr><td>1ª parcela do 13º (novembro)</td><td>R$ 2.050,00</td></tr>
+        <tr><td>2ª parcela do 13º</td><td>R$ 2.050,00</td></tr>
+      </table>
+    </section>
+
+    <section class="panel">
+      <h2>Prazos</h2>
+      <ul class="pz">
+        <li>A empresa tem até 10 dias após a saída para pagar a rescisão e depositar a multa.</li>
+        <li>Depois, a Caixa libera o saque da multa pelo app FGTS em até 5 dias úteis.</li>
+        <li>Seguro-desemprego: o pedido vale de 7 a 120 dias depois da dispensa. Receber renda de PJ pode impedir o benefício.</li>
+      </ul>
+    </section>
+
+    <p class="note">São estimativas. Confira os números no termo de rescisão (TRCT) e no extrato do FGTS. O INSS e o IR oficiais são calculados pela empresa.</p>
+  </div>
+
+  <div class="view" id="v-plano" hidden>
+  <section class="tiles" id="tiles" aria-label="Resumo"></section>
+  <div class="alert" id="alert" hidden></div>
+
+  <section class="panel">
+    <h2>Quanto vai entrar</h2>
+    <p class="sub">Marque "Recebido" quando o dinheiro cair na conta. Os valores iniciais são estimativas do cálculo de rescisão.</p>
+    <div id="rec"></div>
+    <div class="actions"><button type="button" class="btn" id="addrec">Adicionar entrada</button></div>
+  </section>
+
+  <section class="panel">
+    <h2>Para onde vai o dinheiro</h2>
+    <p class="sub">Dívidas, reserva, investimento e gastos. Em dívidas, informe os juros por mês para ver a ordem de pagamento.</p>
+    <div class="bar" id="bar" role="img" aria-label="Divisão do dinheiro"></div>
+    <div class="legend" id="legend"></div>
+    <div id="dest" style="margin-top:8px"></div>
+    <div class="actions"><button type="button" class="btn primary" id="adddest">Adicionar destino</button></div>
+  </section>
+
+  <section class="panel">
+    <h2>Ordem para quitar as dívidas</h2>
+    <p class="sub">Começando pelos juros mais altos, que é o que mais pesa no bolso.</p>
+    <ol class="ord" id="ord"></ol>
+  </section>
+
+  <section class="panel">
+    <h2>Resumo para copiar</h2>
+    <p class="sub">Útil para guardar ou mandar para alguém.</p>
+    <textarea id="resumo" readonly aria-label="Resumo do plano"></textarea>
+    <div class="actions"><button type="button" class="btn" id="copy">Copiar resumo</button><span class="note" id="copied" role="status"></span></div>
+  </section>
+
+  <p class="note">Valores de rescisão e multa do FGTS são estimativas até o dinheiro cair.</p>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const BRL = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const money = v => BRL.format(isFinite(v) ? v : 0);
+const TIPOS = [
+  {k:'reserva', nome:'Reserva de emergência', cor:'var(--c-reserva)'},
+  {k:'divida', nome:'Dívida', cor:'var(--c-divida)'},
+  {k:'invest', nome:'Investimento', cor:'var(--c-invest)'},
+  {k:'gasto', nome:'Gasto planejado', cor:'var(--c-gasto)'},
+  {k:'outro', nome:'Outro', cor:'var(--c-outro)'}
+];
+const tipo = k => TIPOS.find(t => t.k===k) || TIPOS[4];
+const uid = () => Math.random().toString(36).slice(2,10);
+const KEY = 'destino-rescisao-v1';
+
+let state = {recebimentos:[], destinos:[]};
+let ref = null, mode = 'local', ready = false;
+
+/* ---------- salvar e carregar ---------- */
+function setStatus(t){ $('status').textContent = t; }
+function normalize(d){
+  const o = {recebimentos:[], destinos:[]};
+  if(d && Array.isArray(d.recebimentos)) o.recebimentos = d.recebimentos.map(r => ({id:String(r.id||uid()), nome:String(r.nome||''), valor:Number(r.valor)||0, status:r.status==='recebido'?'recebido':'previsto', obs:String(r.obs||'')}));
+  if(d && Array.isArray(d.destinos)) o.destinos = d.destinos.map(x => ({id:String(x.id||uid()), nome:String(x.nome||''), tipo:tipo(x.tipo).k, valor:Number(x.valor)||0, juros:Number(x.juros)||0, pago:!!x.pago}));
+  return o;
+}
+let timer = null, saving = false;
+function scheduleSave(){
+  if(!ready) return;
+  setStatus('Salvando…');
+  clearTimeout(timer);
+  timer = setTimeout(flush, 700);
+}
+async function flush(){
+  if(saving){ timer = setTimeout(flush, 400); return; }
+  saving = true;
+  const payload = JSON.parse(JSON.stringify(state));
+  payload.updated = new Date().toISOString();
+  try{
+    if(mode==='cloud') await ref.set(payload);
+    else localStorage.setItem(KEY, JSON.stringify(payload));
+    const d = new Date();
+    setStatus('Salvo às ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'));
+  }catch(e){
+    setStatus('Não salvou. Edite de novo para tentar outra vez.');
+  }finally{ saving = false; }
+}
+async function loadCloud(){
+  $('loadwarn').hidden = true; setStatus('Carregando…');
+  let done = false;
+  const t = setTimeout(() => { if(!done) setStatus('Ainda carregando… a conexão está lenta.'); }, 10000);
+  try{
+    const snap = await ref.get();
+    done = true; clearTimeout(t);
+    if(snap.exists) state = normalize(snap.data());
+    ready = true; renderAll(); setStatus('Salvo');
+  }catch(e){
+    done = true; clearTimeout(t);
+    $('loadwarn').hidden = false; setStatus('Não carregou');
+  }
+}
+async function init(){
+  let ns = null;
+  try{ if(window.claude && window.claude.use) ns = await window.claude.use('db'); }catch(e){ ns = null; }
+  if(!ns){
+    mode = 'local';
+    try{ const raw = localStorage.getItem(KEY); if(raw) state = normalize(JSON.parse(raw)); }catch(e){}
+    if(!state.recebimentos.length && !state.destinos.length){
+      state.recebimentos = [
+        {id:'rescisao', nome:'Rescisão líquida (estimada)', valor:9560.15, status:'previsto', obs:''},
+        {id:'multafgts', nome:'Multa do FGTS, 40% (estimada)', valor:7457.97, status:'previsto', obs:''}
+      ];
+    }
+    ready = true; renderAll(); setStatus('Salvo neste aparelho');
+    return;
+  }
+  mode = 'cloud';
+  ref = ns.doc('plan/main');
+  renderAll();
+  await loadCloud();
+}
+$('retry').addEventListener('click', loadCloud);
+
+/* ---------- construção de linhas ---------- */
+function el(tag, props, kids){
+  const e = document.createElement(tag);
+  Object.keys(props||{}).forEach(k => {
+    if(k==='class') e.className = props[k];
+    else if(k==='text') e.textContent = props[k];
+    else e.setAttribute(k, props[k]);
+  });
+  (kids||[]).forEach(c => e.appendChild(c));
+  return e;
+}
+function numInput(val, label, step){
+  const i = el('input', {type:'number', inputmode:'decimal', step:step||'0.01', min:'0', 'aria-label':label});
+  i.value = val === 0 ? '' : String(val);
+  return i;
+}
+function recRow(r){
+  const row = el('div', {class:'row rowrec'});
+  const nome = el('input', {type:'text', class:'nome', 'aria-label':'Nome da entrada', placeholder:'Ex.: 13º restante'}); nome.value = r.nome;
+  const val = numInput(r.valor, 'Valor da entrada');
+  const sel = el('select', {'aria-label':'Situação da entrada'}, [el('option',{value:'previsto',text:'Previsto'}), el('option',{value:'recebido',text:'Recebido'})]);
+  sel.value = r.status;
+  const del = el('button', {type:'button', class:'btn x', 'aria-label':'Remover entrada', text:'Remover'});
+  nome.addEventListener('input', () => { r.nome = nome.value; changed(); });
+  val.addEventListener('input', () => { r.valor = parseFloat(val.value)||0; changed(); });
+  sel.addEventListener('change', () => { r.status = sel.value; changed(); });
+  del.addEventListener('click', () => { state.recebimentos = state.recebimentos.filter(x => x!==r); renderAll(); scheduleSave(); });
+  [nome,val,sel,del].forEach(n => row.appendChild(n));
+  if(r.obs){ const o = el('p',{class:'note',text:r.obs}); o.style.gridColumn='1/-1'; row.appendChild(o); }
+  return row;
+}
+function destRow(d){
+  const row = el('div', {class:'row rowdest'});
+  const dot = el('span', {class:'dot'}); dot.style.background = tipo(d.tipo).cor;
+  const nome = el('input', {type:'text', class:'nome', 'aria-label':'Nome do destino', placeholder:'Ex.: Cartão do banco X'}); nome.value = d.nome;
+  const sel = el('select', {'aria-label':'Tipo de destino'}, TIPOS.map(t => el('option',{value:t.k,text:t.nome})));
+  sel.value = d.tipo;
+  const val = numInput(d.valor, 'Valor destinado');
+  const jur = numInput(d.juros, 'Juros ao mês, em porcentagem', '0.1'); jur.placeholder = 'Juros %/mês';
+  const pagoL = el('label', {class:'chk'}); const pago = el('input', {type:'checkbox'}); pago.checked = d.pago;
+  pagoL.appendChild(pago); pagoL.appendChild(el('span',{text:'Pago'}));
+  const del = el('button', {type:'button', class:'btn x', 'aria-label':'Remover destino', text:'Remover'});
+  const syncJur = () => { jur.disabled = d.tipo!=='divida'; jur.style.visibility = d.tipo==='divida' ? 'visible' : 'hidden'; };
+  syncJur();
+  nome.addEventListener('input', () => { d.nome = nome.value; changed(); });
+  sel.addEventListener('change', () => { d.tipo = sel.value; dot.style.background = tipo(d.tipo).cor; syncJur(); changed(); });
+  val.addEventListener('input', () => { d.valor = parseFloat(val.value)||0; changed(); });
+  jur.addEventListener('input', () => { d.juros = parseFloat(jur.value)||0; changed(); });
+  pago.addEventListener('change', () => { d.pago = pago.checked; changed(); });
+  del.addEventListener('click', () => { state.destinos = state.destinos.filter(x => x!==d); renderAll(); scheduleSave(); });
+  [dot,nome,sel,val,jur,pagoL,del].forEach(n => row.appendChild(n));
+  return row;
+}
+
+/* ---------- tela ---------- */
+function renderLists(){
+  const rec = $('rec'); rec.replaceChildren();
+  if(!state.recebimentos.length) rec.appendChild(el('p',{class:'empty',text:'Nenhuma entrada ainda. Adicione a rescisão e a multa do FGTS.'}));
+  state.recebimentos.forEach(r => rec.appendChild(recRow(r)));
+  const dest = $('dest'); dest.replaceChildren();
+  if(!state.destinos.length) dest.appendChild(el('p',{class:'empty',text:'Nenhum destino ainda. Comece pelas dívidas com juros mais altos.'}));
+  state.destinos.forEach(d => dest.appendChild(destRow(d)));
+}
+function tile(k,v,s){
+  return el('div',{class:'tile'},[el('span',{class:'k',text:k}),el('span',{class:'v',text:v}),el('span',{class:'s',text:s})]);
+}
+function summarize(){
+  const total = state.recebimentos.reduce((s,r)=>s+r.valor,0);
+  const recebido = state.recebimentos.filter(r=>r.status==='recebido').reduce((s,r)=>s+r.valor,0);
+  const dest = state.destinos.reduce((s,d)=>s+d.valor,0);
+  const porTipo = {}; TIPOS.forEach(t => porTipo[t.k] = 0);
+  state.destinos.forEach(d => porTipo[d.tipo] += d.valor);
+  const pago = state.destinos.filter(d=>d.pago).reduce((s,d)=>s+d.valor,0);
+  const jurosMes = state.destinos.filter(d=>d.tipo==='divida').reduce((s,d)=>s+d.valor*d.juros/100,0);
+  return {total,recebido,dest,faltam:total-dest,porTipo,pago,jurosMes};
+}
+function renderSummary(){
+  const S = summarize();
+  const tiles = $('tiles'); tiles.replaceChildren();
+  tiles.appendChild(tile('Vai entrar', money(S.total), money(S.recebido)+' já recebido'));
+  tiles.appendChild(tile('Já destinado', money(S.dest), money(S.pago)+' já pago'));
+  tiles.appendChild(tile(S.faltam<0 ? 'Destinado a mais' : 'Falta destinar', money(Math.abs(S.faltam)), S.faltam<0 ? 'Revise os valores abaixo' : (S.total>0 ? Math.round(S.dest/S.total*100)+'% do total já tem destino' : 'Adicione as entradas')));
+  tiles.appendChild(tile('Juros que você deixa de pagar', money(S.jurosMes)+' por mês', 'Soma das dívidas com juros informados'));
+
+  const al = $('alert'); const msgs = [];
+  if(S.faltam < -0.005) msgs.push('Atenção: você destinou ' + money(-S.faltam) + ' a mais do que vai receber.');
+  if(state.destinos.length && S.porTipo.reserva === 0) msgs.push('Você ainda não separou nada para reserva de emergência. Vale deixar pelo menos 1 mês de gastos antes de usar todo o dinheiro.');
+  al.hidden = !msgs.length; al.textContent = msgs.join(' ');
+
+  const bar = $('bar'); bar.replaceChildren();
+  const base = Math.max(S.total, S.dest, 1);
+  TIPOS.forEach(t => { if(S.porTipo[t.k] > 0){ const i = el('i',{title:t.nome+': '+money(S.porTipo[t.k])}); i.style.width = (S.porTipo[t.k]/base*100)+'%'; i.style.background = t.cor; bar.appendChild(i); } });
+  if(S.faltam > 0.005){ const i = el('i',{class:'rest',title:'Falta destinar: '+money(S.faltam)}); i.style.width = (S.faltam/base*100)+'%'; bar.appendChild(i); }
+  const lg = $('legend'); lg.replaceChildren();
+  TIPOS.forEach(t => { if(S.porTipo[t.k] > 0){ const sw = el('i',{class:'sw'}); sw.style.background = t.cor; lg.appendChild(el('span',{},[sw,el('span',{text:t.nome+' '}),el('b',{text:money(S.porTipo[t.k])})])); } });
+  if(S.faltam > 0.005){ const sw = el('i',{class:'sw'}); sw.style.background = 'var(--line)'; lg.appendChild(el('span',{},[sw,el('span',{text:'Falta destinar '}),el('b',{text:money(S.faltam)})])); }
+  if(!lg.children.length) lg.appendChild(el('span',{class:'note',text:'A divisão aparece aqui quando você adicionar destinos.'}));
+
+  const ord = $('ord'); ord.replaceChildren();
+  const dividas = state.destinos.filter(d => d.tipo==='divida' && !d.pago).sort((a,b) => b.juros - a.juros);
+  if(!dividas.length) ord.appendChild(el('li',{},[el('span',{}),el('span',{text:'Nenhuma dívida pendente. Adicione dívidas em "Para onde vai o dinheiro".'}),el('span')]));
+  dividas.forEach((d,i) => ord.appendChild(el('li',{},[
+    el('span',{class:'n',text:String(i+1)}),
+    el('span',{text:(d.nome||'Dívida sem nome')+(d.juros>0 ? ' · '+String(d.juros).replace('.',',')+'% ao mês' : ' · informe os juros')}),
+    el('span',{class:'t',text:money(d.valor)})
+  ])));
+
+  const lines = ['Destino da rescisão','', 'Entradas:'];
+  state.recebimentos.forEach(r => lines.push('- '+(r.nome||'Entrada')+': '+money(r.valor)+' ('+(r.status==='recebido'?'recebido':'previsto')+')'));
+  lines.push('Total: '+money(S.total),'','Destinos:');
+  state.destinos.forEach(d => lines.push('- '+(d.nome||'Sem nome')+' ['+tipo(d.tipo).nome+']: '+money(d.valor)+(d.tipo==='divida'&&d.juros?' ('+String(d.juros).replace('.',',')+'% ao mês)':'')+(d.pago?' - pago':'')));
+  lines.push('Destinado: '+money(S.dest),(S.faltam<0?'Destinado a mais: ':'Falta destinar: ')+money(Math.abs(S.faltam)));
+  $('resumo').value = lines.join('\n');
+}
+function renderAll(){ renderLists(); renderSummary(); }
+function changed(){ renderSummary(); scheduleSave(); }
+
+$('addrec').addEventListener('click', () => { state.recebimentos.push({id:uid(), nome:'', valor:0, status:'previsto', obs:''}); renderAll(); scheduleSave(); });
+$('adddest').addEventListener('click', () => { state.destinos.push({id:uid(), nome:'', tipo:'divida', valor:0, juros:0, pago:false}); renderAll(); scheduleSave(); });
+$('copy').addEventListener('click', async () => {
+  const ta = $('resumo');
+  try{ await navigator.clipboard.writeText(ta.value); $('copied').textContent = 'Copiado.'; }
+  catch(e){ ta.focus(); ta.select(); $('copied').textContent = 'Selecionei o texto. Copie com Ctrl+C.'; }
+});
+function showTab(p){
+  $('v-det').hidden = p; $('v-plano').hidden = !p;
+  $('tab-det').setAttribute('aria-selected', String(!p));
+  $('tab-plano').setAttribute('aria-selected', String(p));
+  window.scrollTo(0,0);
+}
+$('tab-det').addEventListener('click', () => showTab(false));
+$('tab-plano').addEventListener('click', () => showTab(true));
+init();
+</script>
+</body>
+</html>
